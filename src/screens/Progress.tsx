@@ -1,11 +1,37 @@
-import { LETTERS, SKILLS, strength } from '../shared.ts'
-import { useProgress } from '../progress.ts'
+import { useState } from 'react'
+import { LETTERS, PARTS, SKILLS, strength, type Part } from '../shared.ts'
+import { reset, useProgress } from '../progress.ts'
 import { Pair, TopBar } from '../ui.tsx'
 import { TITLES } from './Practice.tsx'
 
 export function SyncNote() {
   const { sync } = useProgress()
   return <p className="sync" role="status">{{ saved: 'ההתקדמות שמורה בענן', syncing: 'שומר בענן', offline: 'אין חיבור כרגע. ההתקדמות שמורה במכשיר ותעלה לענן כשהחיבור יחזור' }[sync]}</p>
+}
+
+function ResetPanel() {
+  const [asking, setAsking] = useState<Part | 'all' | null>(null)
+  const [done, setDone] = useState('')
+  const name = (p: Part | 'all') => p === 'all' ? 'כל ההתקדמות' : p === 'test' ? 'מבדקים לדוגמה' : TITLES[p]
+  return (
+    <details className="reset">
+      <summary>איפוס התקדמות</summary>
+      <ul>
+        {([...PARTS, 'all'] as const).map(p => (
+          <li key={p}>
+            <span>{name(p)}</span>
+            {asking === p ? (
+              <span className="reset-ask">
+                <button type="button" className="danger" onClick={() => { reset(p === 'all' ? PARTS : [p]); setAsking(null); setDone(name(p)) }}>כן, לאפס</button>
+                <button type="button" className="quiet" onClick={() => setAsking(null)}>ביטול</button>
+              </span>
+            ) : <button type="button" className="quiet" aria-label={`לאפס: ${name(p)}`} onClick={() => { setAsking(p); setDone('') }}>לאפס</button>}
+          </li>
+        ))}
+      </ul>
+      <p role="status" className="small">{done && `ההתקדמות אופסה: ${done}`}</p>
+    </details>
+  )
 }
 
 export function Progress() {
@@ -42,6 +68,7 @@ export function Progress() {
           </ul>
         </section>
       )}
+      <ResetPanel />
       <SyncNote />
     </main>
   )

@@ -18,3 +18,11 @@ CREATE TABLE mock_tests (
   finished_at timestamptz NOT NULL,
   received_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- A reset hides everything received before it. Nothing is deleted, so a reset by mistake
+-- can be undone by removing its row.
+CREATE TABLE resets (
+  id uuid PRIMARY KEY,
+  part text NOT NULL CHECK (part IN ('match','hear','write','test')),
+  reset_at timestamptz NOT NULL DEFAULT now()
+);

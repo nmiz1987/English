@@ -4,6 +4,10 @@ export type Letter = (typeof LETTERS)[number]
 export const SKILLS = ['match', 'hear', 'write'] as const
 export type Skill = (typeof SKILLS)[number]
 
+export const PARTS = [...SKILLS, 'test'] as const
+export type Part = (typeof PARTS)[number]
+
+export interface Reset { id: string; part: Part }
 export interface Answer { id: string; letter: Letter; skill: Skill; correct: boolean; at: string }
 export interface MockTest { id: string; match: number; hear: number; write: number; total: number; at: string }
 
@@ -38,6 +42,16 @@ export function merge(base: Snapshot, answers: Answer[], tests: MockTest[]): Sna
   }
 }
 
+/** What the snapshot looks like right after a reset, before the server confirms it. */
+export function clear(s: Snapshot, parts: readonly Part[]): Snapshot {
+  if (PARTS.every(p => parts.includes(p))) return EMPTY
+  return {
+    ...s,
+    recent: Object.fromEntries(Object.entries(s.recent).filter(([k]) => !parts.includes(k.split('-')[1] as Part))),
+    tests: parts.includes('test') ? [] : s.tests,
+  }
+}
+
 /** 0-3: how many answers in a row, counting back from the latest, were correct. */
 export function strength(s: Snapshot, l: Letter, k: Skill): number {
   const r = s.recent[`${l}-${k}`] ?? []
@@ -55,9 +69,12 @@ const time = (v: unknown) => {
 }
 const score = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max
 
-export function parseBody(body: unknown): { answers: Answer[]; tests: MockTest[] } | null {
-  const b = body as { answers?: unknown; tests?: unknown } | null
+export function parseBody(body: unknown): { answers: Answer[]; tests: MockTest[]; resets: Reset[] } | null {
+  const b = body as { answers?: unknown; tests?: unknown; resets?: unknown } | null
   if (!b || !Array.isArray(b.answers) || !Array.isArray(b.tests)) return null
+  const resets = b.resets ?? []
+  if (!Array.isArray(resets) || resets.length > 20) return null
+  if (!resets.every(r => UUID.test(r?.id) && PARTS.includes(r.part))) return null
   if (b.answers.length > 200 || b.tests.length > 20) return null
   const answers: Answer[] = [], tests: MockTest[] = []
   for (const a of b.answers) {
@@ -70,5 +87,5 @@ export function parseBody(body: unknown): { answers: Answer[]; tests: MockTest[]
     if (!at || !UUID.test(t.id) || !score(t.total, 100) || ![t.match, t.hear, t.write].every(v => score(v, t.total))) return null
     tests.push({ id: t.id, match: t.match, hear: t.hear, write: t.write, total: t.total, at })
   }
-  return { answers, tests }
+  return { answers, tests, resets: resets.map(r => ({ id: r.id, part: r.part })) }
 }

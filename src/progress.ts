@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react'
 
-import { EMPTY, merge, type Answer, type Letter, type MockTest, type Skill, type Snapshot } from './shared.ts'
+import { EMPTY, clear, merge, type Answer, type Letter, type MockTest, type Part, type Reset, type Skill, type Snapshot } from './shared.ts'
 
-interface Saved { base: Snapshot; answers: Answer[]; tests: MockTest[] }
+interface Saved { base: Snapshot; answers: Answer[]; tests: MockTest[]; resets: Reset[] }
 const KEY = 'english-letters'
 const load = (): Saved => {
   try {
-    return { base: EMPTY, answers: [], tests: [], ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return { base: EMPTY, answers: [], tests: [], resets: [], ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
   } catch {
-    return { base: EMPTY, answers: [], tests: [] }
+    return { base: EMPTY, answers: [], tests: [], resets: [] }
   }
 }
 
@@ -30,16 +30,21 @@ export async function sync() {
   try {
     do {
       again = false
-      const answers = saved.answers.slice(0, 200), tests = saved.tests.slice(0, 20)
-      const res = await fetch('/api/progress', answers.length || tests.length
-        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers, tests }), keepalive: true }
+      const answers = saved.answers.slice(0, 200), tests = saved.tests.slice(0, 20), resets = saved.resets.slice(0, 20)
+      const res = await fetch('/api/progress', answers.length || tests.length || resets.length
+        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers, tests, resets }), keepalive: true }
         : undefined)
       if (!res.ok) throw new Error(String(res.status))
       const base: Snapshot = await res.json()
-      const sent = new Set([...answers, ...tests].map(x => x.id))
-      saved = { base, answers: saved.answers.filter(a => !sent.has(a.id)), tests: saved.tests.filter(t => !sent.has(t.id)) }
+      const sent = new Set([...answers, ...tests, ...resets].map(x => x.id))
+      const left = saved.resets.filter(r => !sent.has(r.id))
+      saved = {
+        // a reset made while this request was on its way still applies
+        base: clear(base, left.map(r => r.part)), resets: left,
+        answers: saved.answers.filter(a => !sent.has(a.id)), tests: saved.tests.filter(t => !sent.has(t.id)),
+      }
       update('saved')
-      if (saved.answers.length || saved.tests.length) again = true
+      if (saved.answers.length || saved.tests.length || saved.resets.length) again = true
     } while (again)
   } catch {
     update('offline')
@@ -56,6 +61,17 @@ export function record(letter: Letter, skill: Skill, correct: boolean) {
 
 export function recordTest(t: Omit<MockTest, 'id' | 'at'>) {
   saved = { ...saved, tests: [...saved.tests, { ...t, id: crypto.randomUUID(), at: new Date().toISOString() }] }
+  update('syncing')
+  void sync()
+}
+
+export function reset(parts: readonly Part[]) {
+  saved = {
+    base: clear(saved.base, parts),
+    answers: saved.answers.filter(a => !parts.includes(a.skill)),
+    tests: parts.includes('test') ? [] : saved.tests,
+    resets: [...saved.resets, ...parts.map(part => ({ id: crypto.randomUUID(), part }))],
+  }
   update('syncing')
   void sync()
 }

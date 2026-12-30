@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { EMPTY, merge, parseBody, strength, type Answer } from '../src/shared.ts'
+import { EMPTY, PARTS, clear, merge, parseBody, strength, type Answer } from '../src/shared.ts'
 import { LETTERS } from '../src/shared.ts'
 import { WORDS, choicesFor, pickLetters, pickWord } from '../src/data.ts'
 
@@ -31,4 +31,12 @@ test('questions are always answerable', () => {
   }
   assert.equal(new Set(pickLetters(10, () => 3)).size, 10)
   for (const w of WORDS) assert.equal(w.id[0], w.letter)
+})
+
+test('reset clears one part or everything', () => {
+  const s = merge(EMPTY, [ans(true), { ...ans(true), skill: 'write' }], [])
+  const one = clear(s, ['hear'])
+  assert.equal(strength(one, 'b', 'hear'), 0)
+  assert.equal(strength(one, 'b', 'write'), 1)
+  assert.deepEqual(clear(s, PARTS), EMPTY)
 })

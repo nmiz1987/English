@@ -178,6 +178,14 @@ main { width: min(100%, 60rem); margin: 0 auto; padding: max(1rem, env(safe-area
 .meter .on { background: #86b8a0; }
 .small { font-size: 1rem; color: var(--ink-soft); }
 
+.reset summary { min-height: 2.75rem; padding: .5rem 0; cursor: pointer; color: var(--action); }
+.reset ul { background: var(--paper); border-radius: 20px; padding: .25rem 1rem; }
+.reset li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; min-height: 3.75rem; }
+.reset li + li { border-top: 1px solid var(--rule); }
+.reset li:last-child > span:first-child { font-weight: 600; }
+.reset .danger, .reset .quiet { min-height: 2.75rem; }
+.danger { padding: .4rem 1.25rem; border-radius: 999px; background: var(--miss); color: #fff; font-weight: 600; }
+
 @media (min-width: 720px) {
   .home { gap: 2rem; padding-top: 2rem; }
   .ruled { grid-template-columns: repeat(10, 1fr); font-size: 3.3rem; padding-right: 1.9rem; }
