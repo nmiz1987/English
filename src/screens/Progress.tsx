@@ -39,7 +39,7 @@ export function Progress() {
   return (
     <main className="game progress">
       <TopBar title="ההתקדמות שלי" />
-      <p className="ask">{p.answers === 0 ? 'עוד אין תשובות. אחרי הסיבוב הראשון הטבלה תתחיל להתמלא.' : `${p.answers} תשובות עד היום, ${p.days.length === 1 ? 'ביום תרגול אחד' : `ב־${p.days.length} ימי תרגול`}`}</p>
+      <p className="ask">{p.answers === 0 ? 'עוד אין תשובות. אחרי הסיבוב הראשון הטבלה תתחיל להתמלא.' : `${p.answers === 1 ? 'תשובה אחת' : `${p.answers} תשובות`} עד היום, ${p.days.length === 1 ? 'ביום תרגול אחד' : `ב־${p.days.length} ימי תרגול`}`}</p>
       <table>
         <thead><tr><th scope="col">אות</th>{SKILLS.map(k => <th scope="col" key={k}><a href={`#/${k}`}>{TITLES[k]}</a></th>)}</tr></thead>
         <tbody>
